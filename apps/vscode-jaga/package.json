@@ -1,0 +1,95 @@
+{
+  "name": "jaga-vscode",
+  "displayName": "jaga — Security & Privacy Gate",
+  "description": "Periksa secret, data pribadi, dan hygiene repo dari VS Code lewat jaga-mcp.",
+  "version": "0.1.0",
+  "publisher": "Emil-02",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.102.0"
+  },
+  "categories": [
+    "Security",
+    "Linters"
+  ],
+  "keywords": [
+    "jaga",
+    "security",
+    "privacy",
+    "secret",
+    "mcp"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Emil-02/jaga.git",
+    "directory": "apps/vscode-jaga"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "jaga.check",
+        "title": "Check Workspace",
+        "category": "jaga"
+      },
+      {
+        "command": "jaga.gate",
+        "title": "Gate (sebelum commit/deploy)",
+        "category": "jaga"
+      },
+      {
+        "command": "jaga.badge",
+        "title": "Copy Badge SVG",
+        "category": "jaga"
+      },
+      {
+        "command": "jaga.fix",
+        "title": "Fix Plan (dry-run)",
+        "category": "jaga"
+      }
+    ],
+    "configuration": {
+      "title": "jaga",
+      "properties": {
+        "jaga.mcpCommand": {
+          "type": "string",
+          "default": "",
+          "description": "Perintah atau path ke binary jaga-mcp. Kosongkan untuk mencari di PATH, lalu fallback ke go run."
+        },
+        "jaga.failOn": {
+          "type": "string",
+          "default": "high",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "description": "Ambang kegagalan untuk perintah jaga.gate."
+        },
+        "jaga.mcp.register": {
+          "type": "boolean",
+          "default": true,
+          "description": "Daftarkan jaga sebagai server MCP ke VS Code bila API registerMcpServerDefinitionProvider tersedia."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.js",
+    "compile:test": "tsc -p tsconfig.json",
+    "lint": "tsc --noEmit -p tsconfig.json && eslint .",
+    "test": "npm run compile:test && node --test out",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/vscode": "^1.102.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9",
+    "typescript": "^5"
+  }
+}

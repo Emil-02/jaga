@@ -40,6 +40,20 @@ Saya punya beberapa tool open source dengan tema yang sama: [`envboy`](https://g
 
 ## Instalasi
 
+Cara tercepat: installer satu perintah (unduh binary rilis terbaru, verifikasi SHA-256, pasang ke
+`$HOME/.local/bin` — tidak perlu root):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Emil-02/jaga/main/install.sh | bash
+```
+
+Installer bisa diulang: bila versinya sama, ia melewati instalasi. Set `JAGA_FORCE=1` atau pakai
+`--force` untuk memaksa. Ubah `JAGA_INSTALL_DIR`, `JAGA_VERSION`, `JAGA_BINARIES`, atau `JAGA_REPO`
+lewat environment variable. Bila aset rilis/curl/tar tidak tersedia, installer fallback ke
+`go install ...@version`.
+
+Atau pasang lewat Go:
+
 ```sh
 go install github.com/Emil-02/jaga/cmd/jaga@latest
 go install github.com/Emil-02/jaga/cmd/jaga-mcp@latest
@@ -253,6 +267,13 @@ ditolak, dan semua temuan dibatasi maksimal 100 item per respons.
 }
 ```
 
+**VS Code** — pasang ekstensi [`Emil-02.jaga-vscode`](apps/vscode-jaga/README.md) (`ext install Emil-02.jaga-vscode`).
+Ekstensi menyediakan perintah `jaga: Check Workspace`, `jaga: Gate`, `jaga: Copy Badge SVG`, dan
+`jaga: Fix Plan (dry-run)`, plus skor di status bar. Setting: `jaga.mcpCommand`, `jaga.failOn`, dan
+`jaga.mcp.register` (daftarkan server MCP bila VS Code mendukung
+`lm.registerMcpServerDefinitionProvider`; bila tidak, ekstensi tetap memanggil `jaga-mcp` lewat
+JSON-RPC langsung).
+
 Cek koneksi dengan `opencode mcp list`, lalu ajakan agent: *"jalankan jaga_gate sebelum commit"*.
 
 ## Dashboard HTML & badge
@@ -274,8 +295,12 @@ cmd/jaga-mcp    MCP server stdio (JSON-RPC 2.0, stdlib)
 cmd/jaga-diff   pembanding dua laporan untuk PR Gate
 internal/setup  generator file saat `jaga init`
 internal/fix    perencana & penulis perbaikan aman
+install.sh      installer binary rilis (sha256 + fallback go install)
 apps/card       Jaga Card — web Next.js (Vercel, root directory: apps/card)
+apps/vscode-jaga    ekstensi VS Code (klien JSON-RPC ke jaga-mcp)
 skills/jaga-skill   paket npm untuk gate AI coding agent
+.github/workflows/release.yml   build tarball lintas platform + checksum
+.github/workflows/vscode-ci.yml lint/compile/test ekstensi VS Code
 internal/check  implementasi pemeriksaan + interface umum
 internal/runner eksekusi paralel + timeout
 internal/config parser .jaga.yml (subset yang didokumentasikan)
@@ -289,7 +314,9 @@ Rencana lanjutan: integrasi penuh `leakboy` dan `gh-spruce`, rule packs dari kom
 
 Satu repo, dua artefact dengan tag berbeda:
 
-- `v*` — rilis `jaga` (CLI, MCP, Action) lewat `go install`.
+- `v*` — workflow `.github/workflows/release.yml` membangun tarball linux/darwin/windows ×
+  amd64/arm64 (berisi `jaga`, `jaga-mcp`, `jaga-diff`) + `checksums.txt`, lalu membuat GitHub Release
+  yang dipakai `install.sh`. `go install ...@version` tetap tersedia.
 - `skill-v*` — publish `jaga-skill` ke npm lewat `.github/workflows/skill-release.yml`.
 
 ## Lisensi & atribusi
