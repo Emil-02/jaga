@@ -31,6 +31,7 @@ Saya punya beberapa tool open source dengan tema yang sama: [`envboy`](https://g
 - Pemeriksaan **data pribadi Indonesia** (NIK, NPWP, nomor HP, rekening) — logika dari [`sensor`](https://github.com/Emil-02/sensor).
 - Pemeriksaan **kebocoran frontend vibe-coding** (deteksi variabel `NEXT_PUBLIC_*` / `VITE_*` yang berisi private/service keys).
 - Pemeriksaan **hygiene repo** (LICENSE, README, workflow CI, .gitignore).
+- **Pre-commit hook** satu perintah (`jaga hook install`) yang menjalankan gate sebelum setiap commit.
 - Konfigurasi `.jaga.yml`: exclude path, atur severity, atur ambang gagal.
 - Report: `text`, `json`, `sarif`, `badge` (SVG), `html` (dashboard mandiri), dan `markdown` (untuk GitHub Step Summary & PR).
 - `jaga-mcp`: MCP server stdio untuk AI coding agent (Claude Code, Codex, Gemini CLI, OpenCode, Cursor).
@@ -94,6 +95,21 @@ Perbaikan **aman** hanya menyentuh file konfigurasi: membuat `LICENSE`, README d
 dan menambah entri `.gitignore` untuk `.env`/kunci. File yang sudah ada tidak pernah ditimpa.
 Temuan `secret` dan `pii` **tidak pernah diubah otomatis** — hanya muncul sebagai saran rotasi/masking.
 Tool MCP `jaga_fix` memakai default dry-run; agent harus menyetel `apply: true` secara eksplisit.
+
+## Pre-commit hook
+
+Pasang gate langsung di git supaya commit berisi secret atau data pribadi tertahan sebelum masuk riwayat:
+
+```sh
+jaga hook install .                 # gate dengan ambang default: high
+jaga hook install . --fail-on critical
+jaga hook uninstall .               # lepas lagi
+```
+
+Hook yang ditulis menandai dirinya sebagai milik jaga. Jika `.git/hooks/pre-commit` sudah ada,
+perintah menolak menimpa kecuali kamu memakai `--force` — hook lama lalu dicadangkan ke
+`pre-commit.pre-jaga` dan dipulihkan saat `jaga hook uninstall`. Pakai `JAGA_BIN=/path/ke/jaga`
+bila binary tidak berada di lokasi yang sama saat hook dipasang.
 
 ## Konfigurasi
 

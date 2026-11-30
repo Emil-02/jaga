@@ -12,6 +12,7 @@ import (
 
 	"github.com/Emil-02/jaga/internal/config"
 	"github.com/Emil-02/jaga/internal/fix"
+	"github.com/Emil-02/jaga/internal/hook"
 	"github.com/Emil-02/jaga/internal/report"
 	"github.com/Emil-02/jaga/internal/runner"
 	"github.com/Emil-02/jaga/internal/score"
@@ -56,6 +57,13 @@ func main() {
 			os.Exit(2)
 		}
 		os.Exit(runFix(opts))
+	case "hook":
+		opts, err := parseHookArgs(os.Args[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "jaga:", err)
+			os.Exit(2)
+		}
+		os.Exit(runHook(opts))
 	case "version":
 		fmt.Println("jaga", version)
 	case "help", "-h", "--help":
@@ -295,6 +303,100 @@ func runFix(opts fixOptions) int {
 	return 0
 }
 
+type hookOptions struct {
+	action string
+	path   string
+	failOn string
+	force  bool
+}
+
+func parseHookArgs(args []string) (hookOptions, error) {
+	opts := hookOptions{path: ".", failOn: "high"}
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		next := func() (string, error) {
+			if i+1 >= len(args) {
+				return "", fmt.Errorf("nilai untuk %s tidak ada", a)
+			}
+			i++
+			return args[i], nil
+		}
+		switch a {
+		case "--force":
+			opts.force = true
+		case "--fail-on":
+			v, err := next()
+			if err != nil {
+				return opts, err
+			}
+			opts.failOn = v
+		case "-h", "--help":
+			usage()
+			os.Exit(0)
+		default:
+			if strings.HasPrefix(a, "-") {
+				return opts, fmt.Errorf("argumen tidak dikenal: %s", a)
+			}
+			if opts.action == "" {
+				opts.action = a
+			} else if opts.path == "." {
+				opts.path = a
+			} else {
+				return opts, fmt.Errorf("argumen tidak dikenal: %s", a)
+			}
+		}
+	}
+	return opts, nil
+}
+
+func runHook(opts hookOptions) int {
+	root, err := filepath.Abs(opts.path)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "jaga:", err)
+		return 2
+	}
+	info, err := os.Stat(root)
+	if err != nil || !info.IsDir() {
+		fmt.Fprintln(os.Stderr, "jaga: bukan direktori:", opts.path)
+		return 2
+	}
+
+	switch opts.action {
+	case "", "install":
+		exe, err := os.Executable()
+		if err != nil {
+			exe = "jaga"
+		}
+		res, err := hook.Install(root, exe, opts.failOn, opts.force)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "jaga:", err)
+			return 2
+		}
+		fmt.Println("+", res.Path)
+		if res.Backup != "" {
+			fmt.Println("cadangan:", res.Backup)
+		}
+		fmt.Printf("pre-commit hook aktif: jaga check . --ci --fail-on %s\n", opts.failOn)
+		return 0
+	case "uninstall":
+		removed, err := hook.Uninstall(root)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "jaga:", err)
+			return 2
+		}
+		if !removed {
+			fmt.Println("tidak ada hook jaga")
+		} else {
+			fmt.Println("- pre-commit")
+		}
+		return 0
+	default:
+		fmt.Fprintln(os.Stderr, "jaga: aksi hook tidak dikenal:", opts.action)
+		fmt.Fprintln(os.Stderr, "gunakan: jaga hook install | uninstall")
+		return 2
+	}
+}
+
 type initOptions struct {
 	path        string
 	force       bool
@@ -382,7 +484,13 @@ Pemakaian:
   jaga check [path] [opsi]
   jaga init [path] [opsi]
   jaga fix [path] [opsi]
+  jaga hook install [path] [opsi]
+  jaga hook uninstall [path]
   jaga version
+
+Opsi hook:
+  --force                  cadangkan lalu timpa hook pre-commit yang sudah ada
+  --fail-on low|medium|high|critical  ambang kegagalan (default: high)
 
 Opsi fix:
   --apply                  tulis perbaikan aman (default: dry-run)
@@ -410,5 +518,7 @@ Contoh:
   jaga init . --author-name "emil rahmat" --author-email "189325051+Emil-02@users.noreply.github.com"
   jaga fix .
   jaga fix . --apply
+  jaga hook install .
+  jaga hook uninstall .
 `)
 }
