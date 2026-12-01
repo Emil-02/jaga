@@ -33,7 +33,7 @@ jobs:
           ext=""
           if [ "$GOOS" = "windows" ]; then ext=".exe"; fi
           for cmd in jaga jaga-mcp jaga-diff; do
-            go build -trimpath -o "${dir}/${cmd}${ext}" "./cmd/${cmd}"
+            go build -trimpath -ldflags "-s -w -X main.version=${version}" -o "${dir}/${cmd}${ext}" "./cmd/${cmd}"
           done
           tar -czf "dist/${stem}.tar.gz" -C "$dir" \
             "jaga${ext}" "jaga-mcp${ext}" "jaga-diff${ext}"

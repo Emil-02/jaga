@@ -19,7 +19,8 @@ import (
 	"github.com/Emil-02/jaga/internal/setup"
 )
 
-const version = "0.1.0"
+// version is overridden at release time with -ldflags "-X main.version=...".
+var version = "0.2.0"
 
 type options struct {
 	path   string

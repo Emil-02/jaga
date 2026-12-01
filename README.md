@@ -9,7 +9,7 @@
 ```console
 $ jaga check .
 
-jaga v0.1.0 — /home/me/project
+jaga v0.2.0 — /home/me/project
 ────────────────────────────────────────────────────────
 ✓ secret       tidak ada kredensial terekspos
 ! pii          2 data pribadi ditemukan di README.md
