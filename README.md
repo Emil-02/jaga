@@ -9,7 +9,7 @@
 ```console
 $ jaga check .
 
-jaga v0.2.0 — /home/me/project
+jaga — /home/me/project
 ────────────────────────────────────────────────────────
 ✓ secret       tidak ada kredensial terekspos
 ! pii          2 data pribadi ditemukan di README.md
@@ -24,6 +24,8 @@ Saya punya beberapa tool open source dengan tema yang sama: [`envboy`](https://g
 
 - **Developer:** satu perintah, output terminal yang enak dibaca, JSON untuk diproses, SARIF untuk GitHub Code Scanning, dan mode `--ci` yang gagal bila ada temuan berat.
 - **Masyarakat:** aplikasi yang dibangun developer jadi lebih kecil kemungkinannya membocorkan NIK, rekening, atau API key.
+
+<p align="center"><img src="docs/report.png" alt="Dashboard HTML jaga untuk repo contoh: skor 20/100 dengan temuan secret, data pribadi, dan hygiene" width="560"></p>
 
 ## Fitur
 
