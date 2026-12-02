@@ -6,6 +6,8 @@
 
 > **Pakai AI coding agent?** Pasang [`jaga-skill`](skills/jaga-skill/README.md) dengan `npx jaga-skill init` — gate yang menghentikan agent sebelum commit/deploy saat ada secret atau data pribadi. `jaga` adalah scanner di balik skill tersebut.
 
+> Bagian dari [amboyy-tools](https://emil-02.github.io/amboyy-tools/): kumpulan tool open source untuk memeriksa kode, aplikasi, dan jaringan sebelum dirilis.
+
 ```console
 $ jaga check .
 
@@ -53,6 +55,12 @@ Installer bisa diulang: bila versinya sama, ia melewati instalasi. Set `JAGA_FOR
 `--force` untuk memaksa. Ubah `JAGA_INSTALL_DIR`, `JAGA_VERSION`, `JAGA_BINARIES`, atau `JAGA_REPO`
 lewat environment variable. Bila aset rilis/curl/tar tidak tersedia, installer fallback ke
 `go install ...@version`.
+
+Atau lewat Homebrew (macOS/Linux):
+
+```sh
+brew install emil-02/tap/jaga
+```
 
 Atau pasang lewat Go:
 
