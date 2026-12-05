@@ -38,7 +38,7 @@ jobs:
           tar -czf "dist/${stem}.tar.gz" -C "$dir" \
             "jaga${ext}" "jaga-mcp${ext}" "jaga-diff${ext}"
           rm -rf "$dir"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: jaga-${{ matrix.goos }}-${{ matrix.goarch }}
           path: dist/*.tar.gz
