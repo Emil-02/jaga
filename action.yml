@@ -53,13 +53,16 @@ outputs:
 runs:
   using: 'composite'
   steps:
-    - uses: actions/setup-go@v5
+    - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
       with:
         go-version: '1.24'
 
     - name: Pasang jaga
       shell: bash
-      run: go install github.com/Emil-02/jaga/cmd/jaga@main
+      env:
+        # Pasang versi jaga yang sama dengan ref action (tag/SHA) yang dipakai pemanggil.
+        JAGA_REF: ${{ github.action_ref || 'main' }}
+      run: go install "github.com/Emil-02/jaga/cmd/jaga@${JAGA_REF}"
 
     - name: Pindai dan siapkan artifak
       id: scan
