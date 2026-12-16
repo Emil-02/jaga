@@ -86,10 +86,10 @@
     "vscode:prepublish": "npm run compile"
   },
   "devDependencies": {
-    "@types/node": "^22",
-    "@types/vscode": "^1.102.0",
+    "@types/node": "^26",
+    "@types/vscode": "^1.150.0",
     "esbuild": "^0.28.2",
     "eslint": "^10",
-    "typescript": "^5"
+    "typescript": "^7"
   }
 }
