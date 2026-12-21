@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -125,4 +126,36 @@ func TestHygieneRun(t *testing.T) {
 	if len(res.Findings) != 3 {
 		t.Fatalf("harusnya 3 kekurangan, dapat %d: %+v", len(res.Findings), res.Findings)
 	}
+}
+
+// Isi file yang dipindai tidak tepercaya. Pemindai tidak boleh panik dan
+// laporan tidak boleh memuat secret atau data pribadi mentah secara utuh.
+func FuzzScanMasksFindings(f *testing.F) {
+	f.Add("aws := \"AKIA" + strings.Repeat("A1B2C3D4", 2) + "\"")
+	f.Add("DATABASE_URL=postgres://user:s3cr3t-pass@db.internal:5432/app")
+	f.Add("nik 3204123456789012 hp 081234567890 rekening: 1234567890123")
+	f.Add("token: eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2lnbmF0dXJlLXNpZ25hdHVyZQ")
+	f.Fuzz(func(t *testing.T, content string) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "input.txt"), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var raw []string
+		for _, rule := range secretRules {
+			raw = append(raw, rule.re.FindAllString(content, -1)...)
+		}
+		for _, re := range []*regexp.Regexp{nikRE, npwpRE, phoneRE, bankRE} {
+			raw = append(raw, re.FindAllString(content, -1)...)
+		}
+		cfg := defaultCfg()
+		for _, res := range []Result{Secret{}.Run(context.Background(), dir, cfg), PII{}.Run(context.Background(), dir, cfg)} {
+			for _, finding := range res.Findings {
+				for _, m := range raw {
+					if m = strings.TrimSpace(m); len(m) > 8 && strings.Contains(finding.Message, m) {
+						t.Fatalf("%s membocorkan %q: %q", res.Name, m, finding.Message)
+					}
+				}
+			}
+		}
+	})
 }
