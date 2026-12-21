@@ -40,10 +40,18 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.24'
+      # Bangun jaga dari commit yang sama dengan workflow ini, sehingga pemanggil
+      # yang mengunci tag/SHA workflow juga menjalankan binary versi itu.
+      - name: Checkout sumber jaga
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository || 'Emil-02/jaga' }}
+          ref: ${{ job.workflow_sha || 'main' }}
+          path: jaga-src
+          persist-credentials: false
       - name: Pasang jaga
-        run: |
-          go install github.com/Emil-02/jaga/cmd/jaga@main
-          go install github.com/Emil-02/jaga/cmd/jaga-diff@main
+        working-directory: jaga-src
+        run: go install ./cmd/jaga ./cmd/jaga-diff
       - name: Pindai base dan head
         run: |
           jaga check base --format json -o base.json
