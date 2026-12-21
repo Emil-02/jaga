@@ -5,8 +5,7 @@ on:
     tags: ['skill-v*']
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
   npm:
