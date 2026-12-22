@@ -22,7 +22,7 @@ import (
 )
 
 // version is overridden at release time with -ldflags "-X main.version=...".
-var version = "0.2.1"
+var version = "0.2.2"
 
 const (
 	protocolVersion = "2025-06-18"
