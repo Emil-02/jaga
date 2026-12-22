@@ -203,6 +203,8 @@ jobs:
 
 `jaga-diff` membandingkan dua laporan, lalu workflow [`jaga-pr.yml`](.github/workflows/jaga-pr.yml) memposting ringkasan `Skor 88 → 76`, temuan baru, dan temuan selesai ke PR. Opsi `strict: true` menggagalkan workflow bila skor turun atau ada temuan baru pada/melebihi `fail-on`.
 
+Base dan head sama-sama dipindai dengan `.jaga.yml` dari base, jadi PR tidak bisa lolos dengan mematikan cek atau menambah `exclude`. Perubahan `.jaga.yml` di PR diberi tanda di komentar dan baru berlaku setelah di-merge.
+
 Pakai di repo lain:
 
 ```yaml

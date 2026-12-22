@@ -52,14 +52,19 @@ jobs:
       - name: Pasang jaga
         working-directory: jaga-src
         run: go install ./cmd/jaga ./cmd/jaga-diff
+      # Kedua sisi dipindai dengan .jaga.yml dari base. Bila memakai config head,
+      # PR bisa mematikan cek atau menambah exclude lalu lolos gate.
       - name: Pindai base dan head
         run: |
-          jaga check base --format json -o base.json
-          jaga check head --format json -o head.json
+          jaga check base --config base/.jaga.yml --format json -o base.json
+          jaga check head --config base/.jaga.yml --format json -o head.json
       - name: Buat ringkasan
         id: diff
         run: |
           jaga-diff base.json head.json --format markdown --fail-on "${{ inputs.fail-on }}" > diff.md
+          if [ "$(cat base/.jaga.yml 2>/dev/null)" != "$(cat head/.jaga.yml 2>/dev/null)" ]; then
+            printf '\n> ⚠️ PR ini mengubah `.jaga.yml`. Gate tetap memakai config dari base; perubahan berlaku setelah di-merge.\n' >> diff.md
+          fi
           cat diff.md >> "$GITHUB_STEP_SUMMARY"
       - name: Komentar PR
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
