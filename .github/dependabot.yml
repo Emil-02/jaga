@@ -34,6 +34,16 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 belum didukung typescript-eslint; naikkan manual setelah didukung.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # @types/node mengikuti Node runtime (VS Code 1.102 dan CI memakai Node 20-22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Rentang @types/vscode tidak boleh melebihi engines.vscode (vsce menolak
+      # mem-package); naikkan keduanya bersamaan secara manual.
+      - dependency-name: "@types/vscode"
     commit-message:
       prefix: "chore(deps)"
     groups:
