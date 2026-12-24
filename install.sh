@@ -85,6 +85,7 @@ go_install() {
 VER=""
 if ! VER="$(resolve_version)"; then
   log "rilis terbaru tidak dapat diresolusi; fallback ke go install."
+  VER=latest
   mkdir -p "$JAGA_INSTALL_DIR"
   go_install
   exit 0
@@ -96,6 +97,7 @@ case "$TAG" in
   v*) ;;
   *) TAG="v$TAG" ;;
 esac
+VER="$TAG"
 
 current="$(installed_version || true)"
 if [ "$FORCE" != "1" ] && [ "$current" = "$NUM" ]; then

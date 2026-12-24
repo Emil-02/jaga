@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -34,6 +35,9 @@ checks:
 fail_on: high
 `
 
+// Commit dari repo jaga yang memuat Action dan PR Gate yang diuji bersama.
+const workflowRef = "99d45138c7b7f141bb30d96ac2b10001f1b37058"
+
 const workflowTemplate = `name: jaga
 
 on:
@@ -42,13 +46,15 @@ on:
   pull_request:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   pr-gate:
     if: github.event_name == 'pull_request'
-    uses: Emil-02/jaga/.github/workflows/jaga-pr.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: Emil-02/jaga/.github/workflows/jaga-pr.yml@%s
     with:
       strict: true
       fail-on: high
@@ -57,21 +63,35 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.JAGA_PAT }}
-      - uses: Emil-02/jaga@main
+          persist-credentials: false
+      - uses: Emil-02/jaga@%s
+        id: scan
         with:
           report: "true"
           badge: "true"
+      - name: Simpan laporan
+        if: ${{ !cancelled() && steps.scan.outputs.report-file != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jaga-report
+          path: |
+            jaga-report.json
+            badge.svg
       - name: Commit laporan
+        env:
+          GH_TOKEN: ${{ secrets.JAGA_PAT }}
+          JAGA_AUTHOR_NAME: %s
+          JAGA_AUTHOR_EMAIL: %s
         run: |
-          git config user.name "%s"
-          git config user.email "%s"
+          if [ -z "$GH_TOKEN" ]; then
+            exit 0
+          fi
           git add jaga-report.json badge.svg
           if ! git diff --cached --quiet; then
-            git commit -m "chore(jaga): update report"
-            git push
+            git -c user.name="$JAGA_AUTHOR_NAME" -c user.email="$JAGA_AUTHOR_EMAIL" commit -m "chore(jaga): update report"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push
           fi
 `
 
@@ -106,7 +126,7 @@ func Run(opts Options) (Result, error) {
 		return result, err
 	}
 
-	workflow := fmt.Sprintf(workflowTemplate, opts.AuthorName, opts.AuthorEmail)
+	workflow := fmt.Sprintf(workflowTemplate, workflowRef, workflowRef, strconv.Quote(opts.AuthorName), strconv.Quote(opts.AuthorEmail))
 	workflowPath := filepath.Join(root, ".github", "workflows", "jaga.yml")
 	if err := os.MkdirAll(filepath.Dir(workflowPath), 0o755); err != nil {
 		return result, err

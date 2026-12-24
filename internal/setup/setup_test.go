@@ -63,7 +63,15 @@ func TestRunCreatesFiles(t *testing.T) {
 	}
 
 	workflow := mustExist(t, filepath.Join(dir, ".github", "workflows", "jaga.yml"))
-	for _, want := range []string{"emil rahmat", "189325051+Emil-02@users.noreply.github.com", "secrets.JAGA_PAT", "jaga-pr.yml@main"} {
+	for _, want := range []string{
+		`JAGA_AUTHOR_NAME: "emil rahmat"`,
+		`JAGA_AUTHOR_EMAIL: "189325051+Emil-02@users.noreply.github.com"`,
+		"GH_TOKEN: ${{ secrets.JAGA_PAT }}",
+		"jaga-pr.yml@" + workflowRef,
+		"Emil-02/jaga@" + workflowRef,
+		"name: jaga-report",
+		`if [ -z "$GH_TOKEN" ]; then`,
+	} {
 		if !strings.Contains(workflow, want) {
 			t.Fatalf("workflow tidak mengandung %q", want)
 		}

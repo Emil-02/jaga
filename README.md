@@ -4,21 +4,40 @@
 
 `jaga` menyatukan pemeriksaan yang selama ini tersebar di tool-tool saya menjadi satu gerbang: satu binary Go, tanpa server, tanpa akun, bisa dipakai lokal maupun sebagai GitHub Action.
 
-> **Pakai AI coding agent?** Pasang [`jaga-skill`](skills/jaga-skill/README.md) dengan `npx jaga-skill init` — gate yang menghentikan agent sebelum commit/deploy saat ada secret atau data pribadi. `jaga` adalah scanner di balik skill tersebut.
+## Mulai cepat
 
-> Bagian dari [amboyy-tools](https://emil-02.github.io/amboyy-tools/): kumpulan tool open source untuk memeriksa kode, aplikasi, dan jaringan sebelum dirilis.
+Di Linux atau macOS, pasang binary rilis dan pindai dari root repo kamu.
 
-```console
-$ jaga check .
-
-jaga — /home/me/project
-────────────────────────────────────────────────────────
-✓ secret       tidak ada kredensial terekspos
-! pii          2 data pribadi ditemukan di README.md
-✓ hygiene      LICENSE, README, CI, .gitignore lengkap
-────────────────────────────────────────────────────────
-Skor: 88/100      1 peringatan      0 error
+```sh
+curl -fsSL https://raw.githubusercontent.com/Emil-02/jaga/main/install.sh | bash
+export PATH="$HOME/.local/bin:$PATH"
+jaga check .
 ```
+
+Installer memverifikasi SHA-256 dan memasang binary tanpa akses root. Untuk Windows, ambil binary dari [halaman rilis](https://github.com/Emil-02/jaga/releases/latest).
+
+### Coba hasil sebelum dan sesudah
+
+Contoh ini memakai direktori sementara dan token sintetis. Pemeriksaan pertama menampilkan lokasi temuan dengan token tersamarkan dan keluar dengan kode `1`. Setelah file contoh dihapus, pemeriksaan kedua keluar dengan kode `0`.
+
+```sh
+(
+  demo=$(mktemp -d) || exit 2
+  trap 'rm -rf -- "$demo"' EXIT
+  mkdir -p "$demo/.github/workflows"
+  touch "$demo/README.md" "$demo/LICENSE" "$demo/.gitignore" "$demo/.github/workflows/ci.yml"
+  printf 'GITHUB_TOKEN=%s%s\n' 'ghp_' 'aB7cD9eF2HaB7cD9eF2HaB7cD9eF2HaB7cD9' > "$demo/settings.env"
+  status=0
+  jaga check "$demo" --ci --fail-on high || status=$?
+  test "$status" -eq 1 || exit 2
+  rm -- "$demo/settings.env"
+  jaga check "$demo" --ci --fail-on high
+)
+```
+
+Kalau yang terdeteksi adalah token sungguhan, cabut atau rotasi token di penyedia layanan dan pindahkan penggantinya ke pengelola secret. Setelah alur lokal berjalan, pasang [GitHub Action](#github-action) untuk pemeriksaan otomatis.
+
+> Bagian dari [amboyy-tools](https://emil-02.github.io/amboyy-tools/), kumpulan alat untuk memeriksa kode, aplikasi, dan jaringan sebelum dirilis.
 
 ## Kenapa jaga?
 
@@ -42,14 +61,7 @@ Saya punya beberapa tool open source dengan tema yang sama: [`envboy`](https://g
 - Berjalan paralel, tanpa mengirim data keluar (semua lokal).
 - [Panduan Menambahkan Rule Baru](docs/adding-rules.md) untuk kontributor open source.
 
-## Instalasi
-
-Cara tercepat: installer satu perintah (unduh binary rilis terbaru, verifikasi SHA-256, pasang ke
-`$HOME/.local/bin` — tidak perlu root):
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/Emil-02/jaga/main/install.sh | bash
-```
+## Opsi instalasi lain
 
 Installer bisa diulang: bila versinya sama, ia melewati instalasi. Set `JAGA_FORCE=1` atau pakai
 `--force` untuk memaksa. Ubah `JAGA_INSTALL_DIR`, `JAGA_VERSION`, `JAGA_BINARIES`, atau `JAGA_REPO`
@@ -88,7 +100,7 @@ jaga check . --format html -o laporan.html   # dashboard, tanpa JS/CDN
 jaga check . --ci --fail-on high   # untuk pipeline
 ```
 
-Keluar dengan kode `1` bila ada temuan pada/melebihi `--fail-on` (default: `high`).
+Mode `--ci` keluar dengan kode `1` bila temuan mencapai atau melebihi `--fail-on` (default `high`). Tanpa `--ci`, temuan ditampilkan dan pemindaian yang selesai keluar dengan kode `0`.
 
 ## Menyiapkan repo baru
 
@@ -103,8 +115,7 @@ badge di README, lalu menjalankan scan pertama menjadi `jaga-report.json`. File 
 ditimpa kecuali pakai `--force`; identitas commit di workflow diambil dari argumen atau environment
 `JAGA_AUTHOR_NAME` / `JAGA_AUTHOR_EMAIL` — tidak memakai `github-actions[bot]`.
 
-Workflow commit laporan memakai PAT pribadi (`secrets.JAGA_PAT`) supaya author/committer tetap akun kamu.
-Tanpa PAT, laporan tetap dibuat sebagai artifact tapi tidak di-commit.
+Laporan dan badge tersedia sebagai artifact `jaga-report`. Tambahkan `JAGA_PAT` sebagai secret repo jika ingin workflow meng-commit dan push laporan yang lolos gate. Identitas author dan committer memakai nama dan email yang diberikan ke `jaga init`.
 
 ## Perbaikan otomatis
 
@@ -157,18 +168,28 @@ fail_on: high
 
 ## GitHub Action
 
+Simpan workflow berikut sebagai `.github/workflows/jaga.yml` untuk memeriksa setiap pull request. Contoh ini mengunci Action ke commit yang sama pada setiap run.
+
 ```yaml
-- uses: Emil-02/jaga@main
-  with:
-    path: .
-    fail-on: high
-    summary: "true" # Tulis tabel ringkasan ke GitHub Step Summary
-    sarif: "true"   # Tulis jaga.sarif untuk GitHub Code Scanning
+name: jaga
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Emil-02/jaga@99d45138c7b7f141bb30d96ac2b10001f1b37058
+        with:
+          fail-on: high
 ```
 
 Set `report: "true"` dan `badge: "true"` untuk menghasilkan `jaga-report.json` dan `badge.svg`. Commit file laporan ke repo supaya [Jaga Card](apps/card/README.md) bisa menampilkan skor kamu sebagai kartu publik.
 
-### Contoh Workflow Lengkap dengan GitHub Code Scanning:
+### GitHub Code Scanning
 
 ```yaml
 name: Security & Health Check
@@ -185,16 +206,19 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Run Jaga Gate
-        uses: Emil-02/jaga@main
+        id: scan
+        uses: Emil-02/jaga@99d45138c7b7f141bb30d96ac2b10001f1b37058
         with:
           fail-on: high
           sarif: "true"
           summary: "true"
       - name: Upload SARIF report
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        if: ${{ !cancelled() && steps.scan.outputs.sarif-file != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: jaga.sarif
 ```
@@ -216,13 +240,13 @@ permissions:
   pull-requests: write
 jobs:
   gate:
-    uses: Emil-02/jaga/.github/workflows/jaga-pr.yml@main
+    uses: Emil-02/jaga/.github/workflows/jaga-pr.yml@99d45138c7b7f141bb30d96ac2b10001f1b37058
     with:
       strict: true
       fail-on: high
 ```
 
-Komentar dibuat oleh `github-actions[bot]` lewat `GITHUB_TOKEN` — hanya komentar, bukan commit, jadi tidak menambah contributor ke repo.
+Komentar PR memakai `GITHUB_TOKEN`. Jika izin tulis komentar tidak tersedia, hasil gate tetap tampil di GitHub Step Summary.
 
 Secara lokal:
 
@@ -233,6 +257,8 @@ jaga-diff base.json head.json --format markdown
 ```
 
 ## MCP server untuk AI agent
+
+Untuk memasang integrasi agent dengan satu perintah, lihat [jaga-skill](skills/jaga-skill/README.md) dan jalankan `npx jaga-skill init` di repo.
 
 `jaga-mcp` membuka scanner yang sama lewat MCP over stdio, supaya agent bisa memeriksa kode
 **sebelum commit atau deploy**. Masih stdlib Go, tanpa dependensi eksternal.
