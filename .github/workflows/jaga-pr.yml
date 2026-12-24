@@ -32,11 +32,13 @@ jobs:
           path: head
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Checkout base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: base
           ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.24'
@@ -60,13 +62,22 @@ jobs:
           jaga check head --config base/.jaga.yml --format json -o head.json
       - name: Buat ringkasan
         id: diff
+        env:
+          JAGA_FAIL_ON: ${{ inputs.fail-on }}
         run: |
-          jaga-diff base.json head.json --format markdown --fail-on "${{ inputs.fail-on }}" > diff.md
+          jaga-diff base.json head.json --format markdown --fail-on "$JAGA_FAIL_ON" > diff.md
           if [ "$(cat base/.jaga.yml 2>/dev/null)" != "$(cat head/.jaga.yml 2>/dev/null)" ]; then
             printf '\n> ⚠️ PR ini mengubah `.jaga.yml`. Gate tetap memakai config dari base; perubahan berlaku setelah di-merge.\n' >> diff.md
           fi
           cat diff.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Gate
+        if: ${{ inputs.strict }}
+        env:
+          JAGA_FAIL_ON: ${{ inputs.fail-on }}
+        run: jaga-diff base.json head.json --format text --fail-on "$JAGA_FAIL_ON" --strict
       - name: Komentar PR
+        if: ${{ !cancelled() && steps.diff.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           github-token: ${{ secrets.token || github.token }}
@@ -79,6 +90,3 @@ jobs:
               issue_number: context.issue.number,
               body,
             });
-      - name: Gate
-        if: ${{ inputs.strict }}
-        run: jaga-diff base.json head.json --format text --fail-on "${{ inputs.fail-on }}" --strict

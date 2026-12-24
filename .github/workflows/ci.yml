@@ -31,6 +31,52 @@ jobs:
       - name: Build
         run: go build ./cmd/...
 
+  action:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Siapkan repo contoh
+        run: |
+          fixture="$RUNNER_TEMP/jaga demo"
+          mkdir -p "$fixture/.github/workflows"
+          touch "$fixture/README.md" "$fixture/LICENSE" "$fixture/.gitignore" "$fixture/.github/workflows/ci.yml"
+      - name: Pindai repo bersih
+        id: clean
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/jaga demo
+      - name: Tambah token sintetis
+        run: printf 'GITHUB_TOKEN=%s%s\n' 'ghp_' 'aB7cD9eF2HaB7cD9eF2HaB7cD9eF2HaB7cD9' > "$RUNNER_TEMP/jaga demo/settings.env"
+      - name: Pindai repo dengan temuan
+        id: blocked
+        continue-on-error: true
+        uses: ./
+        with:
+          path: ${{ runner.temp }}/jaga demo
+          report: 'true'
+          sarif: 'true'
+      - name: Verifikasi keputusan dan laporan
+        env:
+          CLEAN_FINDINGS: ${{ steps.clean.outputs.findings }}
+          BLOCKED_OUTCOME: ${{ steps.blocked.outcome }}
+          BLOCKED_FINDINGS: ${{ steps.blocked.outputs.findings }}
+          REPORT: ${{ steps.blocked.outputs.report-file }}
+          SARIF: ${{ steps.blocked.outputs.sarif-file }}
+        run: |
+          test "$CLEAN_FINDINGS" = 0
+          test "$BLOCKED_OUTCOME" = failure
+          test "$BLOCKED_FINDINGS" = 1
+          jq -e '[.runs[].results[]] | length == 1' "$SARIF"
+          token=$(cut -d= -f2 -- "$RUNNER_TEMP/jaga demo/settings.env")
+          if grep -Fq -- "$token" "$REPORT" "$SARIF"; then
+            echo 'Token sintetis terlihat di laporan'
+            exit 1
+          fi
+
   pr-gate:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/jaga-pr.yml
